@@ -1,2 +1,7 @@
 name = "happy-navigation"
 pages_build_output_dir = "./"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "happy-nav-db"
+database_id = "f42c2a95-b679-4949-b5fd-52eab6b82da8"
