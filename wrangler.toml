@@ -1,7 +1,2 @@
 name = "happy-navigation"
 pages_build_output_dir = "./"
-
-[[d1_databases]]
-binding = "DB"
-database_name = "happy-nav-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
