@@ -8,6 +8,7 @@ function authorized(request, env){
   return !!env.ADMIN_TOKEN && h === `Bearer ${env.ADMIN_TOKEN}`;
 }
 function valid(s){
+  if(s && s.category==="文字") return typeof s.name==="string" && s.name.trim().length>0;
   return s && typeof s.name==="string" && s.name.trim().length>0 &&
     typeof s.url==="string" && /^https?:\/\//i.test(s.url) &&
     ["搜索","社交","影音","工具","学习","其他"].includes(s.category);
