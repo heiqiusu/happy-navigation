@@ -215,10 +215,10 @@ async function handlePost({ request, env }) {
     if (step === null) return json({ error: "动态验证码不正确" }, 401);
     const now = Math.floor(Date.now() / 1000);
     const recovery = Array.from({ length: 10 }, () => Array.from(randomBytes(12), b => b.toString(16).padStart(2, "0")).join(""));
-    const statements = [
-      env.DB.prepare("UPDATE admin_mfa SET enabled=1,last_totp_step=?,updated_at=? WHERE id=1 AND enabled=0").bind(step, now),
-      env.DB.prepare("DELETE FROM admin_recovery_codes")
-    ];
+    const enabledUpdate = await env.DB.prepare("UPDATE admin_mfa SET enabled=1,last_totp_step=?,updated_at=? WHERE id=1 AND enabled=0")
+      .bind(step, now).run();
+    if (enabledUpdate.meta.changes !== 1) return json({ error: "绑定状态已变化，请重新开始绑定" }, 409);
+    const statements = [env.DB.prepare("DELETE FROM admin_recovery_codes")];
     for (const code of recovery) statements.push(env.DB.prepare("INSERT INTO admin_recovery_codes (code_hash,created_at) VALUES (?,?)").bind(await sha256(code), now));
     await env.DB.batch(statements);
     return json({ enabled: true, recoveryCodes: recovery });
