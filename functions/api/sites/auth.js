@@ -176,8 +176,8 @@ async function handlePost({ request, env }) {
   }
   if (action === "rebind_setup") {
     if (!await validSession(request, env)) return json({ error: "登录会话已失效" }, 401);
-    if (!await adminTokenValid(body.adminToken, env)) return json({ error: "管理员密钥验证失败" }, 401);
     if (!await rateLimit(request, env, "rebind")) return json({ error: "操作次数过多，请 15 分钟后再试" }, 429);
+    if (!await adminTokenValid(body.adminToken, env)) return json({ error: "管理员密钥验证失败" }, 401);
     const row = await env.DB.prepare("SELECT enabled FROM admin_mfa WHERE id=1").first();
     if (!row) return json({ error: "尚未初始化 MFA，请使用首次绑定流程" }, 409);
     const secret = base32Encode(randomBytes(20));
@@ -196,8 +196,8 @@ async function handlePost({ request, env }) {
   }
   if (action === "rotate_recovery") {
     if (!await validSession(request, env)) return json({ error: "登录会话已失效" }, 401);
-    if (!await adminTokenValid(body.adminToken, env)) return json({ error: "管理员密钥验证失败" }, 401);
     if (!await rateLimit(request, env, "recovery")) return json({ error: "操作次数过多，请 15 分钟后再试" }, 429);
+    if (!await adminTokenValid(body.adminToken, env)) return json({ error: "管理员密钥验证失败" }, 401);
     const now = Math.floor(Date.now() / 1000);
     const recovery = Array.from({ length: 10 }, () => Array.from(randomBytes(12), b => b.toString(16).padStart(2, "0")).join(""));
     const statements = [env.DB.prepare("DELETE FROM admin_recovery_codes")];
@@ -225,8 +225,8 @@ async function handlePost({ request, env }) {
     if (step === null) return json({ error: "动态验证码不正确" }, 401);
     const now = Math.floor(Date.now() / 1000);
     const recovery = Array.from({ length: 10 }, () => Array.from(randomBytes(12), b => b.toString(16).padStart(2, "0")).join(""));
-    const enabledUpdate = await env.DB.prepare("UPDATE admin_mfa SET enabled=1,last_totp_step=?,updated_at=? WHERE id=1 AND enabled=0")
-      .bind(step, now).run();
+    const enabledUpdate = await env.DB.prepare("UPDATE admin_mfa SET enabled=1,last_totp_step=?,updated_at=? WHERE id=1 AND enabled=0 AND encrypted_secret=?")
+      .bind(step, now, row.encrypted_secret).run();
     if (enabledUpdate.meta.changes !== 1) return json({ error: "绑定状态已变化，请重新开始绑定" }, 409);
     const statements = [env.DB.prepare("DELETE FROM admin_recovery_codes")];
     for (const code of recovery) statements.push(env.DB.prepare("INSERT INTO admin_recovery_codes (code_hash,created_at) VALUES (?,?)").bind(await sha256(code), now));
