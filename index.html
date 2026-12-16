@@ -27,8 +27,12 @@ footer{border-top:1px solid #ffffff10;text-align:center;padding:24px;color:#667b
   display: none !important;
 }
 .logo {
-  display: none !important;
+  display: grid !important;
+  place-items: center;
+  background: transparent;
+  overflow: hidden;
 }
+.logo img {width:40px;height:40px;display:block;object-fit:contain;}
 
 .custom-text-display{margin:20px 0;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#101a30;color:var(--text);font-size:14px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
 .custom-text-display:empty{display:none}
