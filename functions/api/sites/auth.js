@@ -42,6 +42,14 @@ function getCookie(request, name) {
   }
   return "";
 }
+
+async function validSession(request, env) {
+  const session = getCookie(request, COOKIE_NAME);
+  if (!session || !env.DB) return false;
+  const hash = await sha256(session);
+  const row = await env.DB.prepare("SELECT expires_at FROM admin_sessions WHERE token_hash=?").bind(hash).first();
+  return !!row && row.expires_at > Math.floor(Date.now() / 1000);
+}
 function cookie(value, maxAge) {
   return `${COOKIE_NAME}=${value}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${maxAge}`;
 }
@@ -144,7 +152,7 @@ async function handlePost({ request, env }) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
   const action = String(body.action || "");
-  if (!["setup", "enable", "login", "logout", "status"].includes(action)) return json({ error: "Unknown action" }, 400);
+  if (!["setup", "enable", "login", "logout", "status", "rotate_recovery"].includes(action)) return json({ error: "Unknown action" }, 400);
   if (action === "status") {
     const session = getCookie(request, COOKIE_NAME);
     if (!session) return json({ authenticated: false });
