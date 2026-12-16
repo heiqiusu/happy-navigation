@@ -18,7 +18,9 @@ async function authorized(request, env){
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
   const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
   const now=Math.floor(Date.now()/1000);
-  const row=await env.DB.prepare("SELECT expires_at FROM admin_sessions WHERE token_hash=?").bind(hash).first();
+  const row=await env.DB.prepare(`SELECT s.expires_at FROM admin_sessions s
+    JOIN admin_mfa m ON m.id=1 AND m.enabled=1
+    WHERE s.token_hash=?`).bind(hash).first();
   return !!row && row.expires_at>now;
 }
 function sameOrigin(request){
