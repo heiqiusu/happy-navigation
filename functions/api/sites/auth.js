@@ -141,19 +141,30 @@ async function rateLimit(request, env, action) {
   `).bind(key, now).first();
   return !!row && row.attempts <= 8;
 }
-async function issueSession(env) {
+async function issueSession(env, encryptedSecret, totpStep = null) {
   const token = bytesToB64(randomBytes(32)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
   const hash = await sha256(token), now = Math.floor(Date.now() / 1000);
-  await env.DB.prepare("INSERT INTO admin_sessions (token_hash,expires_at,created_at,last_seen_at) VALUES (?,?,?,?)")
-    .bind(hash, now + SESSION_SECONDS, now, now).run();
+  const statement = totpStep === null
+    ? env.DB.prepare(`INSERT INTO admin_sessions (token_hash,expires_at,created_at,last_seen_at)
+        SELECT ?,?,?,? WHERE EXISTS (
+          SELECT 1 FROM admin_mfa WHERE id=1 AND enabled=1 AND encrypted_secret=?
+        )`).bind(hash, now + SESSION_SECONDS, now, now, encryptedSecret)
+    : env.DB.prepare(`INSERT INTO admin_sessions (token_hash,expires_at,created_at,last_seen_at)
+        SELECT ?,?,?,? WHERE EXISTS (
+          SELECT 1 FROM admin_mfa WHERE id=1 AND enabled=1 AND encrypted_secret=? AND last_totp_step=?
+        )`).bind(hash, now + SESSION_SECONDS, now, now, encryptedSecret, totpStep);
+  const result = await statement.run();
+  if (result.meta.changes !== 1) return null;
   return token;
 }
-async function consumeRecoveryCode(env, code) {
+async function consumeRecoveryCode(env, code, encryptedSecret) {
   const normalized = String(code || "").replace(/[^a-f0-9]/gi, "").toLowerCase();
   if (!/^[a-f0-9]{24}$/.test(normalized)) return false;
   const hash = await sha256(normalized);
-  const result = await env.DB.prepare("UPDATE admin_recovery_codes SET used_at=? WHERE code_hash=? AND used_at IS NULL")
-    .bind(Math.floor(Date.now() / 1000), hash).run();
+  const result = await env.DB.prepare(`UPDATE admin_recovery_codes SET used_at=?
+    WHERE code_hash=? AND used_at IS NULL AND EXISTS (
+      SELECT 1 FROM admin_mfa WHERE id=1 AND enabled=1 AND encrypted_secret=?
+    )`).bind(Math.floor(Date.now() / 1000), hash, encryptedSecret).run();
   return result.meta.changes === 1;
 }
 async function handlePost({ request, env }) {
@@ -240,12 +251,13 @@ async function handlePost({ request, env }) {
   const secret = await decryptSecret(row.encrypted_secret, env), step = await matchingTotp(secret, body.code);
   let accepted = false;
   if (step !== null) {
-    const update = await env.DB.prepare("UPDATE admin_mfa SET last_totp_step=? WHERE id=1 AND (last_totp_step IS NULL OR last_totp_step < ?)")
-      .bind(step, step).run();
+    const update = await env.DB.prepare("UPDATE admin_mfa SET last_totp_step=? WHERE id=1 AND enabled=1 AND encrypted_secret=? AND (last_totp_step IS NULL OR last_totp_step < ?)")
+      .bind(step, row.encrypted_secret, step).run();
     accepted = update.meta.changes === 1;
-  } else accepted = await consumeRecoveryCode(env, body.code);
+  } else accepted = await consumeRecoveryCode(env, body.code, row.encrypted_secret);
   if (!accepted) return json({ error: "动态验证码或恢复码不正确，或验证码已使用" }, 401);
-  const sessionToken = await issueSession(env);
+  const sessionToken = await issueSession(env, row.encrypted_secret, step);
+  if (!sessionToken) return json({ error: "验证器状态已变化，请重新登录" }, 409);
   return json({ authenticated: true, expiresIn: SESSION_SECONDS }, 200, { "Set-Cookie": cookie(sessionToken, SESSION_SECONDS) });
 }
 export async function onRequest({ request, env }) {
