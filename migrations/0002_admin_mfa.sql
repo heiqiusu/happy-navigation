@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS admin_mfa (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   encrypted_secret TEXT NOT NULL,
   enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1)),
+  last_totp_step INTEGER,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
