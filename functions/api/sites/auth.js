@@ -169,13 +169,16 @@ async function handlePost({ request, env }) {
     if (!await adminTokenValid(body.adminToken, env)) return json({ error: "管理员密钥验证失败" }, 401);
     if (!await rateLimit(request, env, "rebind")) return json({ error: "操作次数过多，请 15 分钟后再试" }, 429);
     const row = await env.DB.prepare("SELECT enabled FROM admin_mfa WHERE id=1").first();
-    if (!row?.enabled) return json({ error: "当前 MFA 未启用，请使用首次绑定流程" }, 409);
+    if (!row) return json({ error: "尚未初始化 MFA，请使用首次绑定流程" }, 409);
     const secret = base32Encode(randomBytes(20));
     const encrypted = await encryptSecret(secret, env);
     const now = Math.floor(Date.now() / 1000);
+    const currentSession = getCookie(request, COOKIE_NAME);
+    const currentHash = await sha256(currentSession);
     await env.DB.batch([
       env.DB.prepare("UPDATE admin_mfa SET encrypted_secret=?,enabled=0,last_totp_step=NULL,updated_at=? WHERE id=1").bind(encrypted, now),
-      env.DB.prepare("DELETE FROM admin_recovery_codes")
+      env.DB.prepare("DELETE FROM admin_recovery_codes"),
+      env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash<>?").bind(currentHash)
     ]);
     const issuer = "318km.com", label = encodeURIComponent(issuer + ":Administrator");
     const uri = "otpauth://totp/" + label + "?secret=" + secret + "&issuer=" + encodeURIComponent(issuer) + "&algorithm=SHA1&digits=6&period=30";
