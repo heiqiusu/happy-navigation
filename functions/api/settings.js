@@ -17,7 +17,7 @@ export async function onRequestPost({request,env}){
   let body;try{body=await request.json()}catch{return json({error:"Invalid JSON"},400)}
   const key=String(body.key||"");
   const value=String(body.value||"").trim();
-  if(key!=="qq" || !/^\\d{5,12}$/.test(value)) return json({error:"Invalid QQ number"},400);
+  if(key!=="qq" || !/^\d{5,12}$/.test(value)) return json({error:"Invalid QQ number"},400);
   await ensureTable(env.DB);
   await env.DB.prepare("INSERT INTO site_settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(key,value).run();
   return json({ok:true,key,value});
