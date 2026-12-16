@@ -5,9 +5,11 @@
 ## 文件结构
 - `index.html`：前端页面与管理界面
 - `functions/api/sites.js`：Cloudflare Pages Functions API（D1 数据库 CRUD）
-- `functions/api/sites/auth.js`：管理员密钥验证接口（对应 `GET /api/sites/auth`）
+- `functions/api/sites/auth.js`：管理员 MFA 绑定、登录和会话接口
 - `schema.sql`：创建 D1 数据表并初始化默认网址
 - `wrangler.toml`：Cloudflare Pages 根目录构建配置
+- `migrations/0002_admin_mfa.sql`：管理员 MFA、恢复码、会话和失败计数表
+- `qrcode.mjs`：本地二维码生成库（MIT License）
 
 ## 部署到 Cloudflare Pages
 
@@ -32,7 +34,7 @@
 
 ## 管理员 MFA（开发分支）
 
-本分支正在加入兼容 Google Authenticator 与 Microsoft Authenticator 的标准 TOTP 双重验证。启用前需完成以下准备，**不要在生产环境直接照此操作，先完成测试和部署审核**：
+本分支包含兼容 Google Authenticator 与 Microsoft Authenticator 的标准 TOTP 双重验证。启用前需完成以下准备，**不要在生产环境直接照此操作，先完成测试和部署审核**：
 
 1. 在 Cloudflare Pages 的 Variables and Secrets 中新增 Secret：`MFA_ENCRYPTION_KEY`。它必须是 32 字节随机值的 Base64 编码；可在本机终端使用 `openssl rand -base64 32` 生成。不要把生成值发给任何人或提交到仓库。
 2. 对现有 D1 数据库执行 `migrations/0002_admin_mfa.sql`。
@@ -41,4 +43,4 @@
 5. 后续登录需同时提供管理员密钥和动态验证码。管理会话使用 HttpOnly Secure Cookie，最长 8 小时。
 6. 登录后台后可在「账户安全」中轮换一次性恢复码，或重新绑定身份验证器。更换身份验证器时，旧身份验证器、旧恢复码和其他现存会话会失效；请在当前会话内完成新设备确认。
 
-注意：当前开发界面使用身份验证器的“手动输入密钥”方式，尚未实现二维码展示。MFA 启用后，旧的 Bearer ADMIN_TOKEN 不再能直接调用网站增删改接口。请勿在未完成 Cloudflare Secret、D1 migration 和完整登录测试前部署。
+注意：当前开发界面同时支持本地二维码扫描和手动输入密钥。MFA 启用后，旧的 Bearer ADMIN_TOKEN 不再能直接调用网站增删改接口。请勿在未完成 Cloudflare Secret、D1 migration 和完整登录测试前部署。
