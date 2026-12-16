@@ -122,14 +122,24 @@ async function rateLimit(request, env, action) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const key = await sha256(ip + "|" + (env.ADMIN_TOKEN || "missing") + "|" + action);
   const now = Math.floor(Date.now() / 1000);
-  const row = await env.DB.prepare("SELECT window_started_at,attempts FROM admin_auth_attempts WHERE attempt_key=?").bind(key).first();
-  if (row && now - row.window_started_at < 900 && row.attempts >= 8) return false;
-  if (!row || now - row.window_started_at >= 900) {
-    await env.DB.prepare("INSERT OR REPLACE INTO admin_auth_attempts (attempt_key,window_started_at,attempts) VALUES (?,?,1)").bind(key, now).run();
-  } else {
-    await env.DB.prepare("UPDATE admin_auth_attempts SET attempts=attempts+1 WHERE attempt_key=?").bind(key).run();
-  }
-  return true;
+  // One atomic upsert avoids concurrent requests racing past the attempt limit.
+  const row = await env.DB.prepare(`
+    INSERT INTO admin_auth_attempts (attempt_key,window_started_at,attempts)
+    VALUES (?, ?, 1)
+    ON CONFLICT(attempt_key) DO UPDATE SET
+      window_started_at = CASE
+        WHEN excluded.window_started_at - admin_auth_attempts.window_started_at >= 900
+        THEN excluded.window_started_at
+        ELSE admin_auth_attempts.window_started_at
+      END,
+      attempts = CASE
+        WHEN excluded.window_started_at - admin_auth_attempts.window_started_at >= 900 THEN 1
+        WHEN admin_auth_attempts.attempts < 8 THEN admin_auth_attempts.attempts + 1
+        ELSE admin_auth_attempts.attempts
+      END
+    RETURNING attempts
+  `).bind(key, now).first();
+  return !!row && row.attempts <= 8;
 }
 async function issueSession(env) {
   const token = bytesToB64(randomBytes(32)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
