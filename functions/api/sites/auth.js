@@ -152,7 +152,7 @@ async function handlePost({ request, env }) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
   const action = String(body.action || "");
-  if (!["setup", "enable", "login", "logout", "status", "rotate_recovery"].includes(action)) return json({ error: "Unknown action" }, 400);
+  if (!["setup", "enable", "login", "logout", "status", "rotate_recovery", "rebind_setup"].includes(action)) return json({ error: "Unknown action" }, 400);
   if (action === "status") {
     const session = getCookie(request, COOKIE_NAME);
     if (!session) return json({ authenticated: false });
@@ -163,6 +163,34 @@ async function handlePost({ request, env }) {
     const session = getCookie(request, COOKIE_NAME);
     if (session) await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await sha256(session)).run();
     return json({ ok: true }, 200, { "Set-Cookie": cookie("", 0) });
+  }
+  if (action === "rebind_setup") {
+    if (!await validSession(request, env)) return json({ error: "登录会话已失效" }, 401);
+    if (!await adminTokenValid(body.adminToken, env)) return json({ error: "管理员密钥验证失败" }, 401);
+    if (!await rateLimit(request, env, "rebind")) return json({ error: "操作次数过多，请 15 分钟后再试" }, 429);
+    const row = await env.DB.prepare("SELECT enabled FROM admin_mfa WHERE id=1").first();
+    if (!row?.enabled) return json({ error: "当前 MFA 未启用，请使用首次绑定流程" }, 409);
+    const secret = base32Encode(randomBytes(20));
+    const encrypted = await encryptSecret(secret, env);
+    const now = Math.floor(Date.now() / 1000);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE admin_mfa SET encrypted_secret=?,enabled=0,last_totp_step=NULL,updated_at=? WHERE id=1").bind(encrypted, now),
+      env.DB.prepare("DELETE FROM admin_recovery_codes")
+    ]);
+    const issuer = "318km.com", label = encodeURIComponent(issuer + ":Administrator");
+    const uri = "otpauth://totp/" + label + "?secret=" + secret + "&issuer=" + encodeURIComponent(issuer) + "&algorithm=SHA1&digits=6&period=30";
+    return json({ setup: true, secret, otpauthUri: uri });
+  }
+  if (action === "rotate_recovery") {
+    if (!await validSession(request, env)) return json({ error: "登录会话已失效" }, 401);
+    if (!await adminTokenValid(body.adminToken, env)) return json({ error: "管理员密钥验证失败" }, 401);
+    if (!await rateLimit(request, env, "recovery")) return json({ error: "操作次数过多，请 15 分钟后再试" }, 429);
+    const now = Math.floor(Date.now() / 1000);
+    const recovery = Array.from({ length: 10 }, () => Array.from(randomBytes(12), b => b.toString(16).padStart(2, "0")).join(""));
+    const statements = [env.DB.prepare("DELETE FROM admin_recovery_codes")];
+    for (const code of recovery) statements.push(env.DB.prepare("INSERT INTO admin_recovery_codes (code_hash,created_at) VALUES (?,?)").bind(await sha256(code), now));
+    await env.DB.batch(statements);
+    return json({ recoveryCodes: recovery });
   }
   if (action === "setup" || action === "enable") {
     if (!await adminTokenValid(body.adminToken, env)) return json({ error: "管理员密钥验证失败" }, 401);
