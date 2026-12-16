@@ -36,8 +36,9 @@
 
 1. 在 Cloudflare Pages 的 Variables and Secrets 中新增 Secret：`MFA_ENCRYPTION_KEY`。它必须是 32 字节随机值的 Base64 编码；可在本机终端使用 `openssl rand -base64 32` 生成。不要把生成值发给任何人或提交到仓库。
 2. 对现有 D1 数据库执行 `migrations/0002_admin_mfa.sql`。
-3. 部署后使用管理员密钥首次生成 TOTP 密钥，在 Google Authenticator 或 Microsoft Authenticator 中手动添加账户，再输入动态码完成绑定。
+3. 部署后使用管理员密钥首次生成 TOTP 密钥，扫描页面本地生成的二维码，或在 Google Authenticator / Microsoft Authenticator 中手动输入密钥，再输入动态码完成绑定。二维码在浏览器本地生成，不会发送给第三方二维码服务。
 4. 保存系统首次显示的一次性恢复码；每个恢复码只能使用一次。
 5. 后续登录需同时提供管理员密钥和动态验证码。管理会话使用 HttpOnly Secure Cookie，最长 8 小时。
+6. 登录后台后可在「账户安全」中轮换一次性恢复码，或重新绑定身份验证器。更换身份验证器时，旧身份验证器、旧恢复码和其他现存会话会失效；请在当前会话内完成新设备确认。
 
 注意：当前开发界面使用身份验证器的“手动输入密钥”方式，尚未实现二维码展示。MFA 启用后，旧的 Bearer ADMIN_TOKEN 不再能直接调用网站增删改接口。请勿在未完成 Cloudflare Secret、D1 migration 和完整登录测试前部署。
