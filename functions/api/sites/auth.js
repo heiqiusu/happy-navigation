@@ -47,7 +47,9 @@ async function validSession(request, env) {
   const session = getCookie(request, COOKIE_NAME);
   if (!session || !env.DB) return false;
   const hash = await sha256(session);
-  const row = await env.DB.prepare("SELECT expires_at FROM admin_sessions WHERE token_hash=?").bind(hash).first();
+  const row = await env.DB.prepare(`SELECT s.expires_at FROM admin_sessions s
+    JOIN admin_mfa m ON m.id=1 AND m.enabled=1
+    WHERE s.token_hash=?`).bind(hash).first();
   return !!row && row.expires_at > Math.floor(Date.now() / 1000);
 }
 function cookie(value, maxAge) {
@@ -177,7 +179,9 @@ async function handlePost({ request, env }) {
   if (action === "status") {
     const session = getCookie(request, COOKIE_NAME);
     if (!session) return json({ authenticated: false });
-    const row = await env.DB.prepare("SELECT expires_at FROM admin_sessions WHERE token_hash=?").bind(await sha256(session)).first();
+    const row = await env.DB.prepare(`SELECT s.expires_at FROM admin_sessions s
+      JOIN admin_mfa m ON m.id=1 AND m.enabled=1
+      WHERE s.token_hash=?`).bind(await sha256(session)).first();
     return json({ authenticated: !!row && row.expires_at > Math.floor(Date.now() / 1000) });
   }
   if (action === "logout") {
@@ -269,7 +273,9 @@ export async function onRequest({ request, env }) {
     const session = getCookie(request, COOKIE_NAME);
     if (!session || !env.DB) return json({ authenticated: false }, 401);
     const now = Math.floor(Date.now() / 1000);
-    const row = await env.DB.prepare("SELECT expires_at FROM admin_sessions WHERE token_hash=?").bind(await sha256(session)).first();
+    const row = await env.DB.prepare(`SELECT s.expires_at FROM admin_sessions s
+      JOIN admin_mfa m ON m.id=1 AND m.enabled=1
+      WHERE s.token_hash=?`).bind(await sha256(session)).first();
     return row && row.expires_at > now ? json({ authenticated: true }) : json({ authenticated: false }, 401);
   }
   return json({ error: "Method not allowed" }, 405, { Allow: "GET, POST" });
