@@ -32,7 +32,7 @@ const API="/api/sites",cats=["搜索","社交","影音","工具","学习","其�
 let sites=[],editingId=null,adminToken="";
 const $=id=>document.getElementById(id);
 function status(id,msg){$(id).textContent=msg}
-function validSite(s){return s&&typeof s.name==="string"&&s.name.trim()&&typeof s.url==="string"&&/^https?:\/\//i.test(s.url)&&cats.includes(s.category)}
+function validSite(s){return s&&typeof s.name==="string"&&s.name.trim()&&(s.category==="文字"?(s.url===""||!s.url):typeof s.url==="string"&&/^https?:\\/\\//i.test(s.url)&&cats.includes(s.category))}
 async function request(path="",options={}){const r=await fetch(API+path,{...options,credentials:"same-origin",headers:{...(options.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||"请求失败（"+r.status+"）");return d}
 async function authPost(action,data={}){const r=await fetch(API+"/auth",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data})});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||"认证失败（"+r.status+"）");return d}
 function openAdmin(message){$("loginPanel").classList.add("hidden");$("managePanel").classList.remove("hidden");loadSites().then(()=>status("adminStatus",message)).catch(e=>status("adminStatus",e.message))}
