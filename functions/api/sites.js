@@ -17,7 +17,7 @@ export async function onRequestGet({request, env}){
   const url=new URL(request.url);
   if(url.pathname.endsWith("/auth")) return json({ok:authorized(request,env)}, authorized(request,env)?200:401);
   if(!env.DB) return json({error:"D1 database is not configured"},503);
-  const {results=[]}=await env.DB.prepare("SELECT id,name,description AS desc,url,icon,category FROM sites ORDER BY category,name").all();
+  const {results=[]}=await env.DB.prepare("SELECT id,name,description AS desc,url,icon,category FROM sites ORDER BY rowid").all();
   return json({sites:results});
 }
 export async function onRequestPost({request, env}){
