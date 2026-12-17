@@ -21,7 +21,6 @@
 <div class="field"><label for="siteDesc">网站说明</label><input id="siteDesc" placeholder="简短介绍"></div>
 <div class="field"><label for="siteIcon">图标（Emoji）</label><input id="siteIcon" placeholder="🌐" maxlength="8"></div>
 </div><div class="actions"><button class="btn primary" id="saveSite">添加网站</button><button class="btn" id="cancelEdit" hidden>取消编辑</button><button class="btn" id="exportSites">导出备份</button><label class="btn" for="importFile">导入备份</label><input id="importFile" type="file" accept="application/json" hidden></div><div class="status" id="adminStatus"></div></section>
-<section class="panel"><h1>首页文字大小</h1><p class="sub">拖动滑块调整首页纯文字字号，范围 12–40px，保存后所有访客都会看到新字号。</p><div class="field"><label for="textSizeRange">文字大小：<strong id="textSizeValue">18px</strong></label><input id="textSizeRange" type="range" min="12" max="40" step="1" value="18"></div><div class="actions"><button class="btn primary" id="saveTextSize">保存文字大小</button></div><div class="status" id="textSizeStatus"></div></section>
 <section class="panel"><h1>首页多条纯文字</h1><p class="sub">每条文字独立显示在首页网址导航上方，可单独新增、编辑和删除，不会生成网址链接。</p><p class="sub">每个输入框对应首页的一条纯文字。可以同时编辑多条，保存后首页只显示文字，不显示输入框或边框。</p><div class="actions"><button class="btn primary" id="addCustomText">＋ 新增一条文字</button></div><div class="status" id="customTextStatus"></div><div class="list" id="customTextAdminList"></div></section>
 <section class="panel"><h1>网站列表</h1><div class="sub">可以在这里编辑或删除首页网站卡片。</div><div class="list" id="adminList"></div></section>
 <div class="actions"><button class="btn danger" id="logoutBtn">退出登录</button></div>
@@ -33,29 +32,34 @@ const $=id=>document.getElementById(id);
 function status(id,msg){$(id).textContent=msg}
 function validSite(s){return s&&typeof s.name==="string"&&s.name.trim()&&typeof s.url==="string"&&/^https?:\/\//i.test(s.url)&&cats.includes(s.category)}
 async function request(path="",options={}){const r=await fetch(API+path,{...options,headers:{...(options.headers||{}),...(token?{Authorization:"Bearer "+token}:{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||"请求失败（"+r.status+"）");return d}
-async function loadSites(){const d=await request();if(!Array.isArray(d.sites))throw Error("网站列表格式异常");sites=d.sites;const setting=sites.find(s=>s.id==="homepage-text-size");$("textSizeRange").value=String(Math.min(40,Math.max(12,Number(setting?.name)||18)));$("textSizeValue").textContent=$("textSizeRange").value+"px";renderAdmin()}
+async function loadSites(){const d=await request();if(!Array.isArray(d.sites))throw Error("网站列表格式异常");sites=d.sites;renderAdmin()}
 function renderAdmin(){
  const textRoot=$("customTextAdminList");textRoot.innerHTML="";
  sites.filter(s=>s.category==="文字").forEach(s=>appendCustomTextEditor(s));
  const root=$("adminList");root.innerHTML="";
  sites.filter(s=>s.category!=="文字" && s.category!=="设置").forEach(s=>{const row=document.createElement("div");row.className="admin-row";const info=document.createElement("div");const b=document.createElement("b");b.textContent=(s.icon||"🔗")+" "+s.name;const small=document.createElement("small");small.textContent=s.category+" · "+s.url;info.append(b,small);const actions=document.createElement("div");actions.className="row-actions";const edit=document.createElement("button");edit.className="btn";edit.textContent="编辑";edit.onclick=()=>editSite(s.id);const del=document.createElement("button");del.className="btn danger";del.textContent="删除";del.onclick=()=>deleteSite(s.id);actions.append(edit,del);row.append(info,actions);root.append(row)});
 }
+function getTextFontSize(item){const match=/^__318_FONT_SIZE__:(\\d{1,2})$/.exec(item?.desc||"");const size=match?Number(match[1]):18;return Math.min(40,Math.max(12,size))}
 function appendCustomTextEditor(item=null){
  const row=document.createElement("div");row.className="admin-row";row.style.flexDirection="column";row.style.alignItems="stretch";row.style.gap="9px";
  const area=document.createElement("textarea");area.rows=2;area.value=item?.name||"";area.placeholder="在这里输入一条首页纯文字";area.style.width="100%";area.style.minHeight="64px";area.style.resize="vertical";area.style.boxSizing="border-box";area.style.padding="11px";area.style.border="1px solid #304363";area.style.borderRadius="10px";area.style.background="#0b1426";area.style.color="#edf3ff";area.style.font="inherit";
+ const sizeRow=document.createElement("div");sizeRow.style.display="flex";sizeRow.style.alignItems="center";sizeRow.style.gap="12px";
+ const sizeLabel=document.createElement("label");sizeLabel.textContent="这条文字的字号：";sizeLabel.style.fontSize="12px";sizeLabel.style.color="#9eb0cf";
+ const sizeValue=document.createElement("strong");sizeValue.textContent=getTextFontSize(item)+"px";
+ const range=document.createElement("input");range.type="range";range.min="12";range.max="40";range.step="1";range.value=String(getTextFontSize(item));range.style.flex="1";range.style.accentColor="#6e9cff";
+ range.oninput=()=>{sizeValue.textContent=range.value+"px"};
+ sizeLabel.append(sizeValue);sizeRow.append(sizeLabel,range);
  const actions=document.createElement("div");actions.className="row-actions";
  const save=document.createElement("button");save.className="btn primary";save.textContent=item?"保存这条文字":"保存新增文字";
- save.onclick=async()=>{const content=area.value.trim();if(!content){status("customTextStatus","请先输入文字内容。");area.focus();return}const payload={id:item?.id||crypto.randomUUID(),name:content,desc:"",url:"",icon:"",category:"文字"};try{await request("",{method:item?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});await loadSites();status("customTextStatus",item?"这条文字已保存。":"新文字已添加。")}catch(e){status("customTextStatus","保存失败："+e.message)}};
+ save.onclick=async()=>{const content=area.value.trim();if(!content){status("customTextStatus","请先输入文字内容。");area.focus();return}const payload={id:item?.id||crypto.randomUUID(),name:content,desc:"__318_FONT_SIZE__:"+range.value,url:"",icon:"",category:"文字"};try{await request("",{method:item?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});await loadSites();status("customTextStatus",item?"这条文字和字号已保存。":"新文字已添加。")}catch(e){status("customTextStatus","保存失败："+e.message)}};
  actions.append(save);
  if(item){const del=document.createElement("button");del.className="btn danger";del.textContent="删除";del.onclick=()=>deleteCustomText(item.id);actions.append(del)}
- row.append(area,actions);$("customTextAdminList").append(row);if(!item)area.focus();
+ row.append(area,sizeRow,actions);$("customTextAdminList").append(row);if(!item)area.focus();
 }
 function resetForm(){editingId=null;["siteName","siteUrl","siteDesc","siteIcon"].forEach(id=>$(id).value="");$("siteCategory").value="搜索";$("saveSite").textContent="添加网站";$("cancelEdit").hidden=true}
 function editSite(id){const s=sites.find(x=>x.id===id);if(!s)return;editingId=id;$("siteName").value=s.name;$("siteUrl").value=s.url;$("siteDesc").value=s.desc||"";$("siteIcon").value=s.icon||"";$("siteCategory").value=s.category;$("saveSite").textContent="保存修改";$("cancelEdit").hidden=false;status("adminStatus","正在编辑："+s.name);window.scrollTo({top:0,behavior:"smooth"})}
 async function deleteSite(id){const s=sites.find(x=>x.id===id);if(!s||!confirm("确定删除“"+s.name+"”吗？"))return;try{await request("",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});sites=sites.filter(x=>x.id!==id);renderAdmin();status("adminStatus","已删除网站。")}catch(e){status("adminStatus",e.message)}}
 $("loginBtn").onclick=async()=>{const value=$("adminToken").value.trim();if(!value){status("loginStatus","请输入管理员密钥。");return}token=value;try{await request("/auth");sessionStorage.setItem("happy_admin_token",token);$("loginPanel").classList.add("hidden");$("managePanel").classList.remove("hidden");await loadSites();status("adminStatus","登录成功，已连接云端数据库。")}catch(e){token="";status("loginStatus","登录失败："+e.message)}};
-$("textSizeRange").oninput=()=>{$("textSizeValue").textContent=$("textSizeRange").value+"px"};
-$("saveTextSize").onclick=async()=>{const size=String($("textSizeRange").value);const old=sites.find(s=>s.id==="homepage-text-size");const item={id:"homepage-text-size",name:size,desc:"首页纯文字字号",url:"",icon:"",category:"设置"};try{await request("",{method:old?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(item)});await loadSites();status("textSizeStatus","已保存，首页文字大小已更新。")}catch(e){status("textSizeStatus","保存失败："+e.message)}};
 $("saveSite").onclick=async()=>{const s={id:editingId||crypto.randomUUID(),name:$("siteName").value.trim(),url:$("siteUrl").value.trim(),desc:$("siteDesc").value.trim(),icon:$("siteIcon").value.trim()||"🔗",category:$("siteCategory").value};if(!validSite(s)){status("adminStatus","请填写名称、有效网址和分类。");return}try{await request("",{method:editingId?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(s)});await loadSites();resetForm();status("adminStatus","网站已保存。")}catch(e){status("adminStatus",e.message)}};
 $("cancelEdit").onclick=resetForm;
 async function deleteCustomText(id){const item=sites.find(s=>s.id===id);if(!item||!confirm("确定删除这条首页文字吗？"))return;try{await request("",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});await loadSites();status("customTextStatus","文字已删除。")}catch(e){status("customTextStatus","删除失败："+e.message)}}
