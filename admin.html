@@ -14,14 +14,14 @@
 <div class="top"><div class="brand">318卡盟 · 管理后台</div><a href="/">← 返回首页</a></div>
 <section class="panel" id="loginPanel"><h1>管理员登录</h1><p class="sub">请输入 Cloudflare Pages 中配置的管理员密钥。</p><div class="field"><label for="adminToken">管理员密钥</label><input id="adminToken" type="password" autocomplete="current-password" placeholder="输入管理员密钥"></div><div class="actions"><button class="btn primary" id="loginBtn">登录后台</button></div><div class="status" id="loginStatus"></div><p class="notice">请勿将管理员密钥分享给他人，也不要把密钥写进网页源码。</p></section>
 <div id="managePanel" class="hidden">
-<section class="panel"><h1>添加 / 编辑网站</h1><div class="formgrid">
+<section class="panel"><h1>首页多条纯文字</h1><p class="sub">每条文字独立显示在首页网址导航上方，可单独新增、编辑和删除，不会生成网址链接。</p><p class="sub">每个输入框对应首页的一条纯文字。可以同时编辑多条，保存后首页只显示文字，不显示输入框或边框。</p><div class="actions"><button class="btn primary" id="addCustomText">＋ 新增一条文字</button></div><div class="status" id="customTextStatus"></div><div class="list" id="customTextAdminList"></div></section>
+<section class="panel" id="siteEditorPanel"><h1>添加 / 编辑网站</h1><div class="formgrid">
 <div class="field"><label for="siteName">网站名称</label><input id="siteName" placeholder="例如：百度"></div>
 <div class="field"><label for="siteCategory">分类</label><select id="siteCategory"><option>搜索</option><option>社交</option><option>影音</option><option>工具</option><option>学习</option><option>其他</option></select></div>
 <div class="field full"><label for="siteUrl">网址（需以 https:// 或 http:// 开头）</label><input id="siteUrl" placeholder="https://example.com"></div>
 <div class="field"><label for="siteDesc">网站说明</label><input id="siteDesc" placeholder="简短介绍"></div>
 <div class="field"><label for="siteIcon">图标（Emoji）</label><input id="siteIcon" placeholder="🌐" maxlength="8"></div>
 </div><div class="actions"><button class="btn primary" id="saveSite">添加网站</button><button class="btn" id="cancelEdit" hidden>取消编辑</button><button class="btn" id="exportSites">导出备份</button><label class="btn" for="importFile">导入备份</label><input id="importFile" type="file" accept="application/json" hidden></div><div class="status" id="adminStatus"></div></section>
-<section class="panel"><h1>首页多条纯文字</h1><p class="sub">每条文字独立显示在首页网址导航上方，可单独新增、编辑和删除，不会生成网址链接。</p><p class="sub">每个输入框对应首页的一条纯文字。可以同时编辑多条，保存后首页只显示文字，不显示输入框或边框。</p><div class="actions"><button class="btn primary" id="addCustomText">＋ 新增一条文字</button></div><div class="status" id="customTextStatus"></div><div class="list" id="customTextAdminList"></div></section>
 <section class="panel"><h1>网站列表</h1><div class="sub">可以在这里编辑或删除首页网站卡片。</div><div class="list" id="adminList"></div></section>
 <div class="actions"><button class="btn danger" id="logoutBtn">退出登录</button></div>
 </div></div>
@@ -57,7 +57,7 @@ function appendCustomTextEditor(item=null){
  row.append(area,sizeRow,actions);$("customTextAdminList").append(row);if(!item)area.focus();
 }
 function resetForm(){editingId=null;["siteName","siteUrl","siteDesc","siteIcon"].forEach(id=>$(id).value="");$("siteCategory").value="搜索";$("saveSite").textContent="添加网站";$("cancelEdit").hidden=true}
-function editSite(id){const s=sites.find(x=>x.id===id);if(!s)return;editingId=id;$("siteName").value=s.name;$("siteUrl").value=s.url;$("siteDesc").value=s.desc||"";$("siteIcon").value=s.icon||"";$("siteCategory").value=s.category;$("saveSite").textContent="保存修改";$("cancelEdit").hidden=false;status("adminStatus","正在编辑："+s.name);window.scrollTo({top:0,behavior:"smooth"})}
+function editSite(id){const s=sites.find(x=>x.id===id);if(!s)return;editingId=id;$("siteName").value=s.name;$("siteUrl").value=s.url;$("siteDesc").value=s.desc||"";$("siteIcon").value=s.icon||"";$("siteCategory").value=s.category;$("saveSite").textContent="保存修改";$("cancelEdit").hidden=false;status("adminStatus","正在编辑："+s.name);$("siteEditorPanel").scrollIntoView({behavior:"smooth",block:"start"})}
 async function deleteSite(id){const s=sites.find(x=>x.id===id);if(!s||!confirm("确定删除“"+s.name+"”吗？"))return;try{await request("",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});sites=sites.filter(x=>x.id!==id);renderAdmin();status("adminStatus","已删除网站。")}catch(e){status("adminStatus",e.message)}}
 $("loginBtn").onclick=async()=>{const value=$("adminToken").value.trim();if(!value){status("loginStatus","请输入管理员密钥。");return}token=value;try{await request("/auth");sessionStorage.setItem("happy_admin_token",token);$("loginPanel").classList.add("hidden");$("managePanel").classList.remove("hidden");await loadSites();status("adminStatus","登录成功，已连接云端数据库。")}catch(e){token="";status("loginStatus","登录失败："+e.message)}};
 $("saveSite").onclick=async()=>{const s={id:editingId||crypto.randomUUID(),name:$("siteName").value.trim(),url:$("siteUrl").value.trim(),desc:$("siteDesc").value.trim(),icon:$("siteIcon").value.trim()||"🔗",category:$("siteCategory").value};if(!validSite(s)){status("adminStatus","请填写名称、有效网址和分类。");return}try{await request("",{method:editingId?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(s)});await loadSites();resetForm();status("adminStatus","网站已保存。")}catch(e){status("adminStatus",e.message)}};
