@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#030817"/><stop offset=".62" stop-color="#06132b"/><stop offset="1" stop-color="#08254a"/></linearGradient>
+  <linearGradient id="wave1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b2f63"/><stop offset=".48" stop-color="#0879c9"/><stop offset="1" stop-color="#03152f"/></linearGradient>
+  <linearGradient id="wave2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#40caff"/><stop offset=".3" stop-color="#0879c9"/><stop offset="1" stop-color="#031027"/></linearGradient>
+  <linearGradient id="foam" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#83e8ff" stop-opacity="0"/><stop offset=".25" stop-color="#b8f5ff"/><stop offset=".7" stop-color="#54cfff"/><stop offset="1" stop-color="#b8f5ff" stop-opacity="0"/></linearGradient>
+  <filter id="glow"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<rect width="1920" height="1080" fill="url(#sky)"/>
+<path d="M0 845 C170 810 260 880 420 858 S690 810 860 860 S1110 900 1280 850 S1580 805 1740 855 S1870 865 1920 830 L1920 1080H0Z" fill="#06234a" opacity=".8"/>
+<path d="M0 900 C170 790 290 875 450 900 C620 925 700 850 860 875 C1030 905 1110 970 1290 900 C1470 830 1600 845 1730 895 C1830 930 1880 900 1920 875 L1920 1080H0Z" fill="url(#wave1)"/>
+<path d="M0 940 C170 865 260 925 400 955 C550 985 690 900 830 920 C990 940 1090 1010 1250 950 C1410 890 1550 900 1700 950 C1810 990 1870 955 1920 930 L1920 1080H0Z" fill="url(#wave2)" opacity=".95"/>
+<path d="M0 905 C160 835 270 890 410 915 S660 935 820 900 S1090 950 1240 910 S1510 850 1670 900 S1850 925 1920 890" fill="none" stroke="#7fe7ff" stroke-width="9" opacity=".75" filter="url(#glow)"/>
+<path d="M0 905 C160 835 270 890 410 915 S660 935 820 900 S1090 950 1240 910 S1510 850 1670 900 S1850 925 1920 890" fill="none" stroke="url(#foam)" stroke-width="3.5" opacity=".95"/>
+<path d="M0 980 C180 920 300 980 470 1000 S760 950 900 980 S1130 1030 1300 985 S1600 930 1770 985 S1880 1000 1920 980" fill="none" stroke="#2caeea" stroke-width="3" opacity=".7"/>
+<g fill="#a8efff" opacity=".8">
+<circle cx="165" cy="852" r="3"/><circle cx="194" cy="838" r="2"/><circle cx="224" cy="870" r="2.5"/><circle cx="520" cy="925" r="2"/><circle cx="548" cy="914" r="3"/><circle cx="900" cy="875" r="2.5"/><circle cx="930" cy="890" r="2"/><circle cx="1370" cy="880" r="3"/><circle cx="1410" cy="865" r="2"/><circle cx="1740" cy="900" r="2.5"/><circle cx="1780" cy="882" r="2"/>
+</g>
+</svg>
