@@ -78,5 +78,5 @@ $("cancelCustomTextEdit").onclick=()=>{editingTextId=null;$("customTextInput").v
 
 $("loginBtn").onclick=async()=>{token=$("adminToken").value.trim();if(!token){alert("请输入管理员密钥");return}try{const r=await fetch(API+"/auth",{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw Error();sessionStorage.setItem("happy_admin_token",token);$("loginPanel").hidden=true;$("managePanel").hidden=false;renderAdmin();showStatus("验证成功。")}catch{token="";showStatus("密钥验证失败，或后台 API 尚未部署。")}};
 $("filters").onclick=e=>{const b=e.target.closest("[data-cat]");if(!b)return;filter=b.dataset.cat;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render()};$("searchInput").oninput=e=>{keyword=e.target.value.trim();render()};$("searchForm").onsubmit=e=>{e.preventDefault();const q=$("searchInput").value.trim();if(!q)return;if(/^https?:\/\//i.test(q)){location.href=q;return}if(/^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(q)){location.href="https://"+q;return}location.href="https://www.bing.com/search?q="+encodeURIComponent(q)};
-$("year").textContent=new Date().getFullYear();loadSites().then(render);
+loadSites().then(render);=new Date().getFullYear();loadSites().then(render);
 </script></body></html>
