@@ -4,4 +4,4 @@ pages_build_output_dir = "./"
 [[d1_databases]]
 binding = "DB"
 database_name = "happy-nav-db"
-database_id = "f42c2a95-b679-4949-b5fd-52eab6b82da8"
+database_id = "3f500f1b-5f94-4bbc-984c-5eaff3d33b49"
