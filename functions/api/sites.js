@@ -14,8 +14,6 @@ function valid(s){
     ["搜索","社交","影音","工具","学习","其他"].includes(s.category);
 }
 export async function onRequestGet({request, env}){
-  const url=new URL(request.url);
-  if(url.pathname.endsWith("/auth")) { const ok=authorized(request,env); return json({ok}, ok?200:401); }
   if(!env.DB) return json({error:"D1 database is not configured"},503);
   const {results=[]}=await env.DB.prepare("SELECT id,name,description AS desc,url,icon,category FROM sites ORDER BY rowid").all();
   return new Response(JSON.stringify({sites:results}), {headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=15, stale-while-revalidate=60"}});
