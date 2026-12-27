@@ -55,7 +55,7 @@ let sites=[];
 
 function renderCustomTexts(){
  const box=$("customTextDisplay");
- box.replaceChildren();
+ box.textContent = "";
  sites.filter(site=>site.category==="文字").forEach(site=>{
   const item=document.createElement("div");
   item.className="custom-text-item";
@@ -72,7 +72,7 @@ function renderCustomTexts(){
 
 function renderSites(){
  const root=$("sections");
- root.replaceChildren();
+ root.textContent = "";
  let count=0;
  renderCustomTexts();
 
