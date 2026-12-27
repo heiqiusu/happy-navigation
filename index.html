@@ -53,31 +53,10 @@ footer{border-top:1px solid #ffffff10;text-align:center;padding:24px;color:#667b
   <footer>© <span id="year"></span> 318卡盟</footer>
 </div>
 <script>
-const DEFAULT_SITES=[
- {id:"d1",name:"百度",desc:"中文网页搜索",url:"https://www.baidu.com",icon:"🔎",category:"搜索"},
- {id:"d2",name:"必应",desc:"微软搜索引擎",url:"https://www.bing.com",icon:"🅱️",category:"搜索"},
- {id:"d3",name:"Google",desc:"全球网页搜索",url:"https://www.google.com",icon:"🌐",category:"搜索"},
- {id:"s1",name:"微博",desc:"热点与社交动态",url:"https://weibo.com",icon:"💬",category:"社交"},
- {id:"s2",name:"知乎",desc:"问答与知识分享",url:"https://www.zhihu.com",icon:"🧠",category:"社交"},
- {id:"v1",name:"哔哩哔哩",desc:"视频与弹幕社区",url:"https://www.bilibili.com",icon:"📺",category:"影音"},
- {id:"v2",name:"YouTube",desc:"视频与创作者",url:"https://www.youtube.com",icon:"▶️",category:"影音"},
- {id:"t1",name:"GitHub",desc:"代码托管与开源社区",url:"https://github.com",icon:"🐙",category:"工具"},
- {id:"t2",name:"Cloudflare",desc:"网站部署与网络服务",url:"https://dash.cloudflare.com",icon:"☁️",category:"工具"},
- {id:"t3",name:"Canva",desc:"在线设计工具",url:"https://www.canva.com",icon:"🎨",category:"工具"},
- {id:"t4",name:"DeepL",desc:"在线翻译",url:"https://www.deepl.com/translator",icon:"🌍",category:"工具"},
- {id:"l1",name:"维基百科",desc:"自由的百科全书",url:"https://zh.wikipedia.org",icon:"📚",category:"学习"}
-];
 const API="/api/sites";
 const CATEGORIES=["搜索","社交","影音","工具","学习","其他"];
 const $=id=>document.getElementById(id);
 let sites=[];
-
-function loadLocalSites(){
- try{
-  const saved=JSON.parse(localStorage.getItem("happy_nav_sites"));
-  return Array.isArray(saved)?saved:DEFAULT_SITES;
- }catch{return DEFAULT_SITES;}
-}
 
 function renderCustomTexts(){
  const box=$("customTextDisplay");
@@ -146,22 +125,13 @@ async function loadSites(){
   const data=await response.json();
   if(!Array.isArray(data.sites))throw new Error("网站数据格式异常");
   sites=data.sites;
-  try{localStorage.setItem("happy_nav_sites_cache",JSON.stringify(sites));}catch{}
  }catch{
-  try{
-   const cached=JSON.parse(localStorage.getItem("happy_nav_sites_cache"));
-   sites=Array.isArray(cached)?cached:loadLocalSites();
-  }catch{sites=loadLocalSites();}
+  sites=[];
  }
  renderSites();
 }
 
 $("year").textContent=new Date().getFullYear();
-try{
- const cached=JSON.parse(localStorage.getItem("happy_nav_sites_cache"));
- sites=Array.isArray(cached)?cached:loadLocalSites();
-}catch{sites=loadLocalSites();}
-renderSites();
 loadSites();
 </script>
 </body>
