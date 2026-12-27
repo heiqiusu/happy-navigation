@@ -50,7 +50,6 @@ footer{border-top:1px solid #ffffff10;text-align:center;padding:24px;color:#667b
     <div id="sections"></div>
     <div class="empty" id="empty">暂时没有可显示的网站</div>
   </main>
-  <footer>© <span id="year"></span> 318卡盟</footer>
 </div>
 <script>
 const API="/api/sites";
@@ -131,7 +130,6 @@ async function loadSites(){
  renderSites();
 }
 
-$("year").textContent=new Date().getFullYear();
 loadSites();
 </script>
 </body>
